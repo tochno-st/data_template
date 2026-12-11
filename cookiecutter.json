@@ -2,5 +2,8 @@
     "directory_name": "gather_data",
     "author_name": "Your name (or your organization/company/team)",
     "description": "A short description of the project.",
-    "python_packages": "ipykernel pandas matplotlib"
+    "python_packages": "ipykernel pandas matplotlib",
+    "_copy_without_render": [
+        ".claude/rules/*"
+    ]
 }
