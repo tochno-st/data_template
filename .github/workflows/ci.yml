@@ -1,0 +1,59 @@
+# Проверка шаблона: проект, созданный из него, проходит все свои проверки — те же, что в его CI.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        commit_data: [ false, true ]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # copier берёт шаблон из git, и ему нужна история с тегами версий.
+          fetch-depth: 0
+
+      # Та же версия, что required-version в template/pyproject.toml.jinja: задачи шаблона
+      # (uv sync, uv add) запускают uv из PATH, и при расхождении генерация упадёт.
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.13.14"
+          enable-cache: true
+
+      # --vcs-ref=HEAD — проверяется именно этот коммит, а не последний тег.
+      - name: Проект создаётся из шаблона
+        run: >-
+          uvx copier copy --trust --defaults --vcs-ref=HEAD
+          --data project_name=demo-data
+          --data "description=Демо-проект для проверки шаблона"
+          --data commit_data=${{ matrix.commit_data }}
+          --data python_packages=requests
+          . "${{ runner.temp }}/demo-data"
+
+      # pre-commit проверяет только файлы, известные git.
+      - name: Файлы проекта в индексе git
+        working-directory: ${{ runner.temp }}/demo-data
+        run: git add -A
+
+      - name: pre-commit
+        working-directory: ${{ runner.temp }}/demo-data
+        env:
+          SKIP: no-commit-to-branch
+        run: uv run pre-commit run --all-files --hook-stage pre-push --show-diff-on-failure --color=always
+
+      - name: Документация собирается
+        working-directory: ${{ runner.temp }}/demo-data
+        run: uv run mkdocs build --strict

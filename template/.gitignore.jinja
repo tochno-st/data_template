@@ -1,0 +1,27 @@
+.venv/
+__pycache__/
+*.pyc
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/
+.ipynb_checkpoints/
+.env
+.idea/
+.vscode/
+.DS_Store
+# mkdocs documentation
+/site
+# Черновики описаний PR от скилла /pr
+.pr-descriptions/
+# Личные настройки Claude Code; общие (.claude/skills/, .claude/rules/, .claude/settings.json) — в репозитории
+.claude/settings.local.json
+
+# Логи — только локально; в git остаётся пустая папка.
+/logs/*
+!/logs/.gitkeep
+{% if not commit_data %}
+# Данные не хранятся в git (ответ commit_data в .copier-answers.yml): в репозитории только структура папок data/.
+/data/**
+!/data/**/
+!/data/**/.gitkeep
+{% endif -%}

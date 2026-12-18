@@ -1,0 +1,134 @@
+[project]
+name = "{{ project_name }}"
+version = "0.1.0"
+description = "{{ description | replace('"', "'") }}"
+requires-python = ">=3.13"
+# Прямые зависимости закрепляются точно (==) по uv.lock; обновлять осознанно: поднять версию здесь и `uv lock`.
+# Когда и как добавлять и обновлять — https://github.com/tochno-st/.github/blob/main/dependency-policy.md
+dependencies = [
+    "matplotlib==3.11.2",
+    "openpyxl==3.1.5", # xlsx
+    "pandas==3.1.2",
+    "pyarrow==26.0.1", # parquet — основной формат публикации
+]
+
+[dependency-groups]
+# Инструменты проверок берутся отсюда и в git-хуках, и в CI, и в IDE: версия везде одна.
+dev = [
+    "ipykernel==7.4.0", # ядро Jupyter для ноутбуков из notebooks/
+    "pre-commit==4.7.0",
+    "ruff==0.17.7",
+    "mypy==2.3.0",
+    "pytest==9.2.0",
+    "pysentry-rs==0.4.9",
+    "mkdocs==1.6.1",
+    "mkdocs-material==9.7.6",
+    "click==8.2.1", # This is the last version where live reload is working
+]
+
+[build-system]
+# Сборщик uv той же версии, что required-version: пакет он находит в src сам.
+requires = ["uv_build==0.13.14"]
+build-backend = "uv_build"
+
+[tool.uv]
+# Одна версия uv везде: локально, в хуке uv-lock и в CI (setup-uv читает её отсюда).
+# Другая версия переписала бы uv.lock по-своему, поэтому несовпадение — ошибка, а не предупреждение.
+required-version = "==0.13.14"
+# Проект ставится в .venv (локально — editable): пакет импортируется без PYTHONPATH,
+# одинаково в любой ОС, оболочке и IDE.
+package = true
+
+[tool.uv.build-backend]
+# Имя пакета в src/ задаётся отдельно от имени проекта, поэтому сборщику его называем явно.
+module-name = "{{ package_name }}"
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+src = ["src"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", # pycodestyle
+    "F", # pyflakes
+    "I", # isort
+    "N", # pep8-naming
+    "UP", # pyupgrade
+    "B", # bugbear
+    "C4", # comprehensions
+    "SIM", # simplify
+    "TID", # tidy-imports
+    "PT", # flake8-pytest-style: единый стиль фикстур, parametrize и raises
+    "RUF",
+]
+ignore = [
+    # Документация и комментарии на русском — «неоднозначные» символы здесь норма.
+    "RUF001", "RUF002", "RUF003",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# В ноутбуке импорты нередко появляются по ходу исследования, а не в первой ячейке.
+"*.ipynb" = ["E402"]
+
+[tool.ruff.lint.isort]
+# IDE объединяет алиасные импорты в одну строку — не спорим с ней.
+combine-as-imports = true
+
+[tool.ruff.lint.flake8-tidy-imports]
+# Все импорты абсолютные (`from {{ package_name }}.module import ...`), в том числе внутри своего пакета.
+ban-relative-imports = "all"
+
+[tool.mypy]
+python_version = "3.13"
+# Не strict, как в сервисах: код дата-проекта ближе к скриптам. Но тела функций без аннотаций
+# тоже проверяются, а лишние `# type: ignore` — ошибка.
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+# У pandas, matplotlib и openpyxl нет встроенных аннотаций типов: без этого mypy требовал бы stubs.
+ignore_missing_imports = true
+mypy_path = "src"
+# Что проверять, когда mypy запущен без аргументов: только пакет. Тесты и ноутбуки не проверяются.
+files = ["src"]
+follow_imports = "silent"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# importlib: тесты не импортируют друг друга — общее живёт только в conftest.py,
+# а одноимённые файлы в разных папках tests/ не мешают друг другу.
+# Опечатка в маркере или в настройке pytest — ошибка, а не тихий пропуск.
+addopts = "--import-mode=importlib --strict-markers --strict-config"
+# Тест с xfail, который вдруг прошёл, — повод снять пометку, а не молча зелёный прогон.
+xfail_strict = true
+
+[tool.pysentry]
+version = 1
+
+[tool.pysentry.defaults]
+fail_on = "critical"
+scope = "all"
+direct_only = false
+no_ci_detect = false
+display = "table"
+
+[tool.pysentry.resolver]
+type = "uv"
+
+[tool.pysentry.ignore]
+ids = []
+while_no_fix = []
+
+[tool.pysentry.maintenance]
+enabled = true
+forbid_archived = false
+forbid_deprecated = false
+forbid_quarantined = true
+forbid_unmaintained = false
+check_direct_only = false
+cache_ttl = 1
+
+[tool.pysentry.http]
+timeout = 120
+connect_timeout = 30
+max_retries = 3

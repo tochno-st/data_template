@@ -1,0 +1,60 @@
+site_name: {{ project_name }}
+site_description: "{{ description | replace('"', "'") }}"
+dev_addr: 127.0.0.1:7777
+
+# Битые ссылки и страницы вне nav роняют сборку, а не остаются предупреждением в логе.
+strict: true
+
+theme:
+  name: material
+  language: ru
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/weather-night
+        name: Переключить на тёмную тему
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/weather-sunny
+        name: Переключить на светлую тему
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - toc.follow
+    - search.highlight
+    - search.suggest
+    - content.code.copy
+
+plugins:
+  - search:
+      # Документация на русском — иначе поиск режет слова по английским правилам.
+      lang: ru
+
+# Ссылка на несуществующий якорь роняет сборку (вместе со strict), а не остаётся в логе на уровне INFO.
+validation:
+  anchors: warn
+
+# Документация читается и на сайте, и прямо в репозитории, поэтому здесь только те расширения,
+# которые не вводят собственного синтаксиса: исходники обязаны оставаться обычным Markdown.
+markdown_extensions:
+  # Якоря у заголовков: на разделы документации можно ссылаться точечно.
+  # Штатный slugify выбрасывает не-ASCII — кириллические заголовки получали бы пустые якоря,
+  # поэтому берём unicode-совместимый из pymdownx.
+  - toc:
+      permalink: true
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds:
+          case: lower
+  - tables
+  # Подсветка и вложенные блоки кода.
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+
+nav:
+  - Главная: index.md
+  - Устройство: architecture.md

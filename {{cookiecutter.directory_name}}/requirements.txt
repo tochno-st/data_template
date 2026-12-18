@@ -1,1 +1,0 @@
-{{ cookiecutter.python_packages | replace(" ", "\n") }}
