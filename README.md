@@ -1,242 +1,112 @@
-# Стандартый шаблон проекта Если быть точным
+# Шаблон дата-проекта «Если быть точным»
 
-Шаблон [Cookiecutter](https://github.com/cookiecutter/cookiecutter) для проектов Если быть точным с автоматическим созданием виртуального окружения и установкой Python-пакетов.
+Шаблон [copier](https://copier.readthedocs.io) для дата-проектов. Внутри — стандартная структура
+папок (`data/`, `notebooks/`, `src/`…), стандарты подготовки данных для Claude Code
+(`.claude/rules/`) и тот же инструментарий, что в остальных репозиториях tochno-st: uv, ruff,
+mypy, pytest, pre-commit, CI на каждый PR, mkdocs, правила для людей и агентов в `AGENTS.md`
+и скилл `/pr`.
 
-## Возможности
-
-- Стандартизированная структура проекта
-- Автоматическое создание виртуального окружения (`.venv`)
-- Умное определение пакетного менеджера: использует [uv](https://github.com/astral-sh/uv) при наличии, иначе pip
-- Готовность к работе с Jupyter notebooks — `ipykernel` включен по умолчанию
-- Возмодность установить нужные пакеты в виртуальное окружение на этапе создания папки
+Главное отличие от прежнего cookiecutter-шаблона — **проекты обновляются**: поменяли стандарт
+в шаблоне, и `copier update` приносит правку во все проекты, которые из него созданы.
 
 ## Требования
 
-- Python 3.7+
-- [Cookiecutter](https://github.com/cookiecutter/cookiecutter)
+Только [uv](https://docs.astral.sh/uv/getting-started/installation/) той версии, что в
+`required-version` в [`template/pyproject.toml.jinja`](template/pyproject.toml.jinja). Copier
+ставить не нужно: его запускает `uvx`.
 
-### Установка Cookiecutter
-
-#### macOS
-
-```bash
-# Через Homebrew (рекомендуется)
-brew install cookiecutter
-
-# Или через pip
-pip install cookiecutter
-```
-
-#### Linux (Ubuntu)
+## Новый проект
 
 ```bash
-# Через apt
-sudo apt install cookiecutter
-
-# Или через pip
-pip install cookiecutter
+uvx copier copy --trust git@github.com:tochno-st/data_template.git air-cities
 ```
 
-#### Windows
+`air-cities` — папка нового проекта. `--trust` разрешает шаблону выполнить команды после генерации:
+`git init`, установку пакетов (`uv sync`) и git-хуков (`pre-commit install`). Без него copier
+откажется их запускать.
 
-```powershell
-# Через pip
-pip install cookiecutter
-```
+Copier спросит:
 
-> **Примечание:** На Windows рекомендуется использовать PowerShell или Windows Terminal.
+| Вопрос            | Что это                                                                    | По умолчанию        |
+|-------------------|----------------------------------------------------------------------------|---------------------|
+| `project_name`    | Имя проекта в kebab-case: имя репозитория и проекта в `pyproject.toml`     | —                   |
+| `package_name`    | Имя Python-пакета в `src/`                                                 | из `project_name`   |
+| `description`     | Что за проект, одной фразой                                                | —                   |
+| `author_name`     | Автор — имя или команда                                                    | Если быть точным    |
+| `commit_data`     | Хранить ли файлы данных в git (до 10 МБ на файл) или только структуру папок | нет                 |
+| `python_packages` | Дополнительные пакеты через пробел, ставятся с точной версией              | пусто               |
 
-## Использование
+pandas, pyarrow, openpyxl, matplotlib и ipykernel ставятся всегда. Ответы сохраняются
+в `.copier-answers.yml` проекта: по ним работает обновление.
 
-### Стандартный способ
+После генерации — первый коммит и репозиторий на GitHub:
 
 ```bash
-cookiecutter /путь/к/data_template
+cd air-cities
+git add -A
+git commit --no-verify -m "chore: init project from data_template"
 ```
 
-### Настройка быстрого алиаса
+`--no-verify` — только здесь: хук `no-commit-to-branch` не пускает коммиты в `main`, а другой ветки
+в пустом репозитории ещё нет. Сгенерированные файлы уже проверены CI шаблона. Все следующие
+коммиты — в ветках, по `AGENTS.md` проекта. В настройках репозитория на GitHub:
 
-Добавьте алиас в конфигурацию вашей оболочки для быстрого доступа.
+- **Rules → Rulesets** для `main`: только через PR, обязательная проверка `pre-commit` (задача из CI),
+  запрет force push и удаления ветки.
+- **General → Pull Requests**: оставьте только **Allow merge commits**.
 
-**Для Zsh (`~/.zshrc`):**
-```bash
-alias tbtemp='cookiecutter /путь/к/data_template'
-```
+## Обновить проект до новой версии шаблона
 
-**Для Bash (`~/.bashrc`):**
-```bash
-alias tbtemp='cookiecutter /путь/к/data_template'
-```
-
-Замените `/путь/к/data_template` на актуальный путь к директории шаблона.
-
-Перезагрузите конфигурацию оболочки:
-```bash
-source ~/.zshrc  # для Zsh
-source ~/.bashrc # для Bash
-```
-
-Теперь можно создавать новые проекты одной командой:
-```bash
-tbtemp
-```
-
-## Структура проекта
-
-Сгенерированные проекты имеют следующую структуру:
-
-| Директория | Назначение |
-|------------|------------|
-| `data/raw` | Исходные файлы данных. **Никогда не изменяйте** — считайте неизменяемыми |
-| `data/interim` | Промежуточные данные, прошедшие трансформацию |
-| `data/processed` | Финальные наборы данных для анализа или моделирования |
-| `data/external` | Данные из сторонних источников |
-| `notebooks` | Jupyter-ноутбуки для исследования и анализа |
-| `reports` | Сгенерированные отчеты, графики и документация |
-| `src` | Переиспользуемый Python-код, модули и скрипты |
-| `CLAUDE.md` | Инструкции для Claude Code: описание проекта, структура, ссылки на стандарты |
-| `.claude/rules` | Стандарты подготовки данных для Claude Code (подгружаются автоматически) |
-
-## Стандарты для Claude Code
-
-В каждый проект копируются стандарты команды по подготовке данных. Claude Code читает их сам, когда его запускают в папке проекта:
-
-| Файл | О чём |
-|------|-------|
-| `.claude/rules/table-structure.md` | Длинный и широкий формат, структура колонок, разрезы, справочник объектов |
-| `.claude/rules/file-naming.md` | Имена файлов, форматы публикации, архивы, разбиение по признакам |
-| `.claude/rules/dictionaries.md` | Справочники и названия колонок (заготовка) |
-
-Чтобы поменять стандарт, отредактируйте файл в `{{cookiecutter.directory_name}}/.claude/rules/` в этом репозитории. Новые проекты получат обновлённую версию. В уже созданные проекты файл нужно скопировать вручную.
-
-Файлы из `.claude/rules/` копируются без обработки шаблонизатором (см. `_copy_without_render` в `cookiecutter.json`), поэтому в них можно свободно писать `{{ }}`.
-
-## Переменные шаблона
-
-При создании нового проекта вам будет предложено ввести следующие значения:
-
-| Переменная | Описание | По умолчанию |
-|------------|----------|--------------|
-| `directory_name` | Название папки проекта | `gather_data` |
-| `author_name` | Ваше имя или название организации | - |
-| `description` | Краткое описание проекта | - |
-| `python_packages` | Пакеты для установки через пробел | `ipykernel pandas matplotlib` |
-
-### Пример
-
-```
-$ tbtemp
-directory_name [gather_data]: my_analysis
-author_name [Your name]: Иван Иванов
-description [A short description]: Анализ данных продаж Q4 2024
-python_packages [ipykernel pandas matplotlib]: ipykernel pandas numpy scikit-learn seaborn
-```
-
-## После генерации
-
-После создания проекта шаблон автоматически:
-
-1. Создает виртуальное окружение `.venv`
-2. Устанавливает указанные Python-пакеты
-3. Выводит инструкции по активации
-
-### Активация окружения
+В папке проекта, в отдельной ветке и с чистым рабочим деревом:
 
 ```bash
-# Linux/macOS
-source .venv/bin/activate
-
-# Windows
-.venv\Scripts\activate
+git switch -c chore/update-template
+uvx copier update --trust
 ```
 
-### Приоритет пакетных менеджеров
+Copier сравнивает версию шаблона, из которой проект создан, с новой и переносит только разницу.
+Правки проекта при этом сохраняются, а если они пересекаются с изменениями шаблона, появляются
+конфликты, как при merge. После обновления `uv sync` пересобирает окружение. Дальше — проверить
+diff, закоммитить, открыть PR.
 
-Шаблон использует следующий приоритет для установки пакетов:
+## Перевести старый проект с cookiecutter
 
-1. **uv** (если установлен) — сверхбыстрый пакетный менеджер на Rust
-2. **pip** (запасной вариант) — стандартный пакетный менеджер Python
-
-Для ускорения создания проектов установите [uv](https://github.com/astral-sh/uv):
-```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh
-```
-
-## Использование с Jupyter Hub
-
-Если вы работаете в Jupyter Hub и не имеете доступа к терминалу на локальной машине, выполните следующие шаги:
-
-### 1. Откройте терминал в Jupyter Hub
-
-В интерфейсе Jupyter Hub: **File → New → Terminal**
-
-### 2. Установите cookiecutter (если не установлен)
+Copier не знает, из какой версии шаблона проект создан, поэтому первый раз — `copy`, а не `update`.
+В ветке `chore/migrate-to-copier`, в папке проекта:
 
 ```bash
-pip install --user cookiecutter
+uvx copier copy --trust git@github.com:tochno-st/data_template.git .
 ```
 
-### 3. Склонируйте шаблон
+Copier спросит про каждый файл, который уже есть. Для `.gitignore`, `CLAUDE.md`, `.claude/rules/`
+обычно подходит перезапись: проектные заметки из `CLAUDE.md` перенесите в раздел «Проект»
+`AGENTS.md`. Зависимости из `requirements.txt` — в `pyproject.toml` (`uv add --bounds exact <пакет>`),
+сам `requirements.txt` и прежний `.venv` удалите. Код из `src/*.py` переезжает в `src/<пакет>/`.
+После этого проект обновляется через `copier update`.
+
+## JupyterHub
+
+Если терминала на своей машине нет, всё делается в терминале JupyterHub (**File → New → Terminal**):
 
 ```bash
-git clone <url-репозитория-шаблона> ~/data_template
+curl -LsSf https://astral.sh/uv/install.sh | sh   # uv, если его нет
+uvx copier copy --trust git@github.com:tochno-st/data_template.git air-cities
+cd air-cities
+uv run python -m ipykernel install --user --name=air-cities --display-name="Python (air-cities)"
 ```
 
-### 4. Настройте быстрый алиас (опционально)
+Теперь при создании ноутбука можно выбрать ядро «Python (air-cities)». Убрать ядро —
+`uv run jupyter kernelspec uninstall air-cities`.
 
-Чтобы каждый раз не вводить полный путь, добавьте алиас в `~/.bashrc`:
+## Как устроен шаблон
 
-```bash
-echo "alias tbtemp='cookiecutter ~/data_template'" >> ~/.bashrc
-source ~/.bashrc
-```
+| Что                   | Где                                                                        |
+|-----------------------|----------------------------------------------------------------------------|
+| Вопросы и команды после генерации | [`copier.yml`](copier.yml)                                       |
+| Файлы проекта         | [`template/`](template/)                                                   |
+| Стандарты данных      | [`template/.claude/rules/`](template/.claude/rules/)                       |
+| Правила разработки проекта | [`template/AGENTS.md.jinja`](template/AGENTS.md.jinja)                |
 
-Теперь для создания нового проекта достаточно команды `tbtemp`.
-
-### 5. Создайте проект
-
-```bash
-cookiecutter ~/data_template
-```
-
-### 6. Подключите ядро к Jupyter Hub
-
-После создания проекта перейдите в его директорию и зарегистрируйте виртуальное окружение как ядро Jupyter:
-
-```bash
-cd имя_проекта
-source .venv/bin/activate
-python -m ipykernel install --user --name=имя_проекта --display-name="Python (имя_проекта)"
-```
-
-Теперь в Jupyter Hub при создании нового notebook можно выбрать ядро **"Python (имя_проекта)"** с установленными пакетами.
-
-### Удаление ядра
-
-Если ядро больше не нужно:
-
-```bash
-jupyter kernelspec uninstall имя_проекта
-```
-
-## Кастомизация
-
-### Изменение пакетов по умолчанию
-
-Отредактируйте `cookiecutter.json` для изменения пакетов по умолчанию:
-
-```json
-{
-    "python_packages": "ipykernel pandas numpy matplotlib seaborn"
-}
-```
-
-### Добавление новых директорий
-
-Отредактируйте шаблон в `{{cookiecutter.directory_name}}/` для добавления новых папок или файлов во все генерируемые проекты.
-
-## Доработки шаблона
-
-- [ ] Добавить автоматизацию работы с файлами данных
-- [ ] Добавить упрощенную версию шаблона
-
+Файлы с суффиксом `.jinja` проходят через шаблонизатор (суффикс отрезается), остальные копируются
+как есть: в `.claude/rules/` и workflow можно свободно писать `{{ }}`. Как менять шаблон и выпускать
+версии — в [AGENTS.md](AGENTS.md).

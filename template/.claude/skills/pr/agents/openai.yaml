@@ -1,0 +1,4 @@
+interface:
+  display_name: "PR Description"
+  short_description: "Создать заголовок и описание PR по всей ветке"
+  default_prompt: "Используй $pr-description, чтобы собрать заголовок и описание Pull Request на русском языке по всем коммитам текущей ветки."

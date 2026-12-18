@@ -1,0 +1,65 @@
+# Шаблон дата-проекта «Если быть точным» для copier: https://copier.readthedocs.io
+# Как создать проект и подтянуть в него обновления шаблона — README.md.
+
+_min_copier_version: "9.5"
+# Файлы проекта лежат в template/: корень репозитория шаблона в проект не попадает.
+_subdirectory: template
+# Шаблонизатор обрабатывает только файлы с суффиксом .jinja (он отрезается). Остальные — в том числе
+# .claude/rules/ и workflow с ${{ }} — копируются как есть.
+_templates_suffix: .jinja
+
+project_name:
+  type: str
+  help: Имя проекта в kebab-case — имя репозитория и проекта в pyproject.toml (например, air-cities)
+  validator: >-
+    {% if not (project_name | regex_search('^[a-z][a-z0-9]*(-[a-z0-9]+)*$')) %}
+    Только строчные латинские буквы, цифры и дефисы, например air-cities
+    {% endif %}
+
+package_name:
+  type: str
+  help: Имя Python-пакета в src/ (snake_case)
+  default: "{{ project_name | replace('-', '_') }}"
+  validator: >-
+    {% if not (package_name | regex_search('^[a-z][a-z0-9_]*$')) %}
+    Только строчные латинские буквы, цифры и подчёркивания, например air_cities
+    {% endif %}
+
+description:
+  type: str
+  help: Что за проект, одной фразой (по-русски)
+  validator: "{% if not description.strip() %}Нужно описание проекта{% endif %}"
+
+author_name:
+  type: str
+  help: Автор — имя или команда
+  default: Если быть точным
+
+commit_data:
+  type: bool
+  help: >-
+    Хранить файлы данных из data/ в git? Нет — в git попадает только структура папок,
+    а сами данные живут вне репозитория. Да — файлы до 10 МБ коммитятся вместе с кодом
+  default: false
+
+python_packages:
+  type: str
+  help: >-
+    Дополнительные пакеты через пробел, кроме тех, что уже есть (pandas, pyarrow, openpyxl, matplotlib,
+    ipykernel). Поставятся с точной версией. Можно оставить пустым
+  default: ""
+  when: "{{ _copier_operation == 'copy' }}"
+
+# Задачи выполняются после генерации, поэтому copier запускают с --trust (см. README.md).
+# Команды — списками, без оболочки: одинаково на Windows, macOS и Linux.
+_tasks:
+  # Повторный git init в существующем репозитории безопасен: он ничего не перезаписывает.
+  - command: [git, init, --quiet, --initial-branch=main]
+    when: "{{ _copier_operation == 'copy' }}"
+  # Строкой, а не списком: пакетов может быть несколько. Команда простая — оболочка любой ОС её поймёт.
+  - command: "uv add --bounds exact --quiet {{ python_packages.strip() }}"
+    when: "{{ _copier_operation == 'copy' and python_packages.strip() }}"
+  # Окружение и uv.lock — по pyproject.toml; после copier update — с учётом новых версий из шаблона.
+  - command: [uv, sync, --quiet]
+  - command: [uv, run, pre-commit, install]
+    when: "{{ _copier_operation == 'copy' }}"
