@@ -10,19 +10,20 @@ _templates_suffix: .jinja
 
 project_name:
   type: str
-  help: Имя проекта в kebab-case — имя репозитория и проекта в pyproject.toml (например, air-cities)
+  help: Имя проекта в kebab-case — имя репозитория и проекта в pyproject.toml (например, air-cities или 119-abortions)
   validator: >-
-    {% if not (project_name | regex_search('^[a-z][a-z0-9]*(-[a-z0-9]+)*$')) %}
-    Только строчные латинские буквы, цифры и дефисы, например air-cities
+    {% if not (project_name | regex_search('^(?=.*[a-z])[a-z0-9]+(-[a-z0-9]+)*$')) %}
+    Только строчные латинские буквы, цифры и дефисы и хотя бы одна буква, например air-cities или 119-abortions
     {% endif %}
 
 package_name:
   type: str
   help: Имя Python-пакета в src/ (snake_case)
-  default: "{{ project_name | replace('-', '_') }}"
+  # Имя пакета не может начинаться с цифры, поэтому номер проекта отбрасывается: 119-abortions → abortions.
+  default: "{{ project_name | regex_replace('^([0-9]+-)+', '') | replace('-', '_') }}"
   validator: >-
     {% if not (package_name | regex_search('^[a-z][a-z0-9_]*$')) %}
-    Только строчные латинские буквы, цифры и подчёркивания, например air_cities
+    Только строчные латинские буквы, цифры и подчёркивания, первой — буква, например air_cities
     {% endif %}
 
 description:

@@ -19,7 +19,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        commit_data: [ false, true ]
+        include:
+          - commit_data: false
+            project_name: demo-data
+          # Номер в начале имени: в имя пакета он не попадает.
+          - commit_data: true
+            project_name: 119-demo-data
     steps:
       - uses: actions/checkout@v7
         with:
@@ -37,7 +42,7 @@ jobs:
       - name: Проект создаётся из шаблона
         run: >-
           uvx copier copy --trust --defaults --vcs-ref=HEAD
-          --data project_name=demo-data
+          --data project_name=${{ matrix.project_name }}
           --data "description=Демо-проект для проверки шаблона"
           --data commit_data=${{ matrix.commit_data }}
           --data python_packages=requests
