@@ -1,0 +1,32 @@
+# {{ project_name }}
+
+{{ description }}
+
+## Начало работы
+
+Нужен [uv](https://docs.astral.sh/uv/getting-started/installation/) той версии, что в `required-version`
+в `pyproject.toml`.
+
+```bash
+uv sync                    # окружение .venv со всеми пакетами
+uv run pre-commit install  # git-хуки
+```
+
+Ноутбуки из `notebooks/` открываются с ядром из `.venv` (ipykernel уже установлен). В JupyterHub
+ядро регистрируется один раз:
+
+```bash
+uv run python -m ipykernel install --user --name={{ project_name }} --display-name="Python ({{ project_name }})"
+```
+
+## Разработка
+
+Команды и правила — в [AGENTS.md](AGENTS.md): один источник для людей и агентов. Стандарты подготовки
+данных — в `.claude/rules/`. Общие правила организации —
+[CONTRIBUTING.md](https://github.com/tochno-st/.github/blob/main/CONTRIBUTING.md)
+и [dependency-policy.md](https://github.com/tochno-st/.github/blob/main/dependency-policy.md).
+
+## Документация
+
+Источники, обработка и публикация данных — в [`docs/`](docs/index.md), читается прямо в репозитории
+или сайтом на mkdocs.

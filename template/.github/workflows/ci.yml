@@ -1,0 +1,52 @@
+# Проверки PR: pre-commit (ruff, mypy, pytest, uv.lock, PySentry и базовые) и сборка документации.
+# Задача pre-commit — обязательная проверка правила для main в настройках репозитория: в main код
+# попадает только через PR с зелёным CI. Выкатка, если она нужна проекту, — отдельными workflow.
+name: CI
+
+on:
+  pull_request:
+  # Уязвимости публикуют и тогда, когда наш код не меняется: раз в неделю PySentry заново.
+  schedule:
+    - cron: "0 6 * * 1"
+
+# Workflow только читает репозиторий — токену больше ничего не нужно.
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pre-commit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      # Версию Python uv берёт из .python-version — отдельный actions/setup-python не нужен.
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+
+      # Локальные хуки объявлены как language: system и зовут инструменты через `uv run`,
+      # поэтому окружение с dev-группой должно существовать до запуска pre-commit.
+      - run: uv sync --frozen
+
+      # Кэш окружений внешних хук-репозиториев; ключ завязан на сам конфиг с их ревизиями.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
+          restore-keys: pre-commit-
+
+      # --hook-stage pre-push прогоняет всё: pytest и pysentry привязаны к этой стадии явно,
+      # остальные хуки без указанных stages работают на любой из них.
+      # no-commit-to-branch охраняет локальные коммиты; по расписанию CI идёт на main, и хук упал бы зря.
+      - name: pre-commit
+        env:
+          SKIP: no-commit-to-branch
+        run: uv run pre-commit run --all-files --hook-stage pre-push --show-diff-on-failure --color=always
+
+      # check-yaml mkdocs.yml не читает (см. .pre-commit-config.yaml): файл и ссылки проверяет сборка.
+      - name: Документация собирается
+        run: uv run mkdocs build --strict
